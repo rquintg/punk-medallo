@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -13,13 +12,6 @@ import {
   UserRound,
 } from 'lucide-react'
 
-interface AccountNavProps {
-  email: string
-  nombre: string | null
-  avatarUrl: string | null
-  isAdmin: boolean
-}
-
 const ITEMS = [
   { href: '/cuenta', label: 'Resumen', icon: LayoutDashboard },
   { href: '/cuenta/pedidos', label: 'Pedidos', icon: Package },
@@ -29,41 +21,12 @@ const ITEMS = [
   { href: '/cuenta/seguridad', label: 'Seguridad', icon: ShieldCheck },
 ] as const
 
-export default function AccountNav({
-  email,
-  nombre,
-  avatarUrl,
-  isAdmin,
-}: AccountNavProps) {
+export default function AccountNav() {
   const pathname = usePathname()
-  const displayName = nombre?.trim() || email.split('@')[0]
 
   return (
     <nav aria-label="Mi cuenta" className="lg:sticky lg:top-24">
-      <div className="rounded-xl border border-neutral-800 bg-surface p-4">
-        <div className="flex items-center gap-3">
-          {avatarUrl ? (
-            <Image
-              src={avatarUrl}
-              alt=""
-              width={44}
-              height={44}
-              unoptimized
-              className="h-11 w-11 rounded-full border border-neutral-700 object-cover"
-            />
-          ) : (
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
-              {displayName.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white">{displayName}</p>
-            <p className="truncate text-xs text-neutral-500">{email}</p>
-          </div>
-        </div>
-      </div>
-
-      <ul className="mt-3 flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
+      <ul className="flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
         {ITEMS.map((item) => {
           const Icon = item.icon
           const active =
@@ -88,17 +51,6 @@ export default function AccountNav({
             </li>
           )
         })}
-        {isAdmin && (
-          <li className="shrink-0 lg:shrink">
-            <Link
-              href="/admin/dashboard"
-              className="flex items-center gap-2.5 rounded-lg border border-transparent px-3 py-2.5 text-sm text-neutral-400 transition-colors hover:border-neutral-700 hover:bg-neutral-900 hover:text-white"
-            >
-              <ShieldCheck size={16} aria-hidden="true" />
-              Panel admin
-            </Link>
-          </li>
-        )}
       </ul>
 
       <Link

@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -15,11 +14,10 @@ export default async function CuentaPage() {
   const session = await getSessionContext()
   if (!session) return null
 
-  const { user, profile } = session
+  const { user } = session
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Supabase admin sin Database generic (patron tienda)
   const admin = getSupabaseAdmin() as any
   const email = (user.email ?? '').toLowerCase()
-  const displayName = profile?.nombre?.trim() || user.email?.split('@')[0] || 'Tu cuenta'
 
   const [pedidosRes, boletasRes, avisosRes] = await Promise.all([
     admin
@@ -66,39 +64,6 @@ export default async function CuentaPage() {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-5 rounded-2xl border border-neutral-800 bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          {profile?.avatar_url ? (
-            <Image
-              src={profile.avatar_url}
-              alt=""
-              width={64}
-              height={64}
-              unoptimized
-              className="h-16 w-16 rounded-full border border-neutral-700 object-cover"
-            />
-          ) : (
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/15 text-xl font-bold text-primary">
-              {displayName.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary">
-              Mi cuenta
-            </p>
-            <h1 className="mt-1 text-2xl font-bold text-white">{displayName}</h1>
-            <p className="text-sm text-neutral-500">{user.email}</p>
-          </div>
-        </div>
-        <Link
-          href="/cuenta/perfil"
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-neutral-700 px-4 py-2.5 text-sm font-semibold text-neutral-300 transition-colors hover:border-primary hover:text-white"
-        >
-          <UserRound size={16} aria-hidden="true" />
-          Editar perfil
-        </Link>
-      </header>
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => {
           const Icon = card.icon
