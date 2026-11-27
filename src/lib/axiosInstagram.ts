@@ -32,6 +32,7 @@ export const fetchInstagramPhotos = async (): Promise<InstagramPhoto[]> => {
           access_token: ACCESS_TOKEN,
           limit: 100,
         },
+        timeout: 15_000,
       }
     );
 
