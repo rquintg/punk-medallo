@@ -4,6 +4,7 @@ import { generateIntegritySignature } from '@/lib/wompi'
 import { verifyCsrf } from '@/lib/csrf'
 import { getRateLimitKey, checkRateLimit } from '@/lib/rate-limit'
 import { logger, generateRequestId } from '@/lib/logger'
+import { esTelefonoCoValido, telefonoParaWompi } from '@/lib/telefono'
 
 export const runtime = 'nodejs'
 
@@ -56,18 +57,16 @@ export async function POST(request: NextRequest) {
   const isLocal = siteUrl.startsWith('http://localhost') || siteUrl.startsWith('http://127.0.0.1')
   const redirectUrl = isLocal ? '' : `${siteUrl}/tienda/compra`
 
-  const phoneDigits = String(pedido.telefono ?? '').replace(/\D/g, '').slice(0, 15)
-  const tieneTelefono = phoneDigits.length >= 10
-
-  // Wompi WidgetCheckout exige phoneNumberPrefix cuando hay customerData.phoneNumber
-  // Usamos el mismo contrato que src/app/tienda/checkout/checkout-content.tsx:248
+  // Wompi exige phoneNumberPrefix cuando hay customerData.phoneNumber.
+  // Solo se envia si el pedido tiene un celular colombiano valido.
   const customerData: Record<string, string> = {
     email: pedido.email ?? '',
     fullName: pedido.nombre_entrega ?? '',
   }
-  if (tieneTelefono) {
-    customerData.phoneNumber = phoneDigits
-    customerData.phoneNumberPrefix = '+57'
+  if (esTelefonoCoValido(pedido.telefono)) {
+    const wompiPhone = telefonoParaWompi(pedido.telefono)
+    customerData.phoneNumber = wompiPhone.phoneNumber
+    customerData.phoneNumberPrefix = wompiPhone.phoneNumberPrefix
   }
 
   logger.info('RecuperarPedido OK', { requestId: rid, data: { numero } })

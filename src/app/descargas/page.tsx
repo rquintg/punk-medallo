@@ -8,7 +8,6 @@ import {
 } from "@/features/descargas/services/albums";
 import { getArchive } from "@/features/descargas/services/archivo";
 import { albumUrl } from "@/features/descargas/utils/seo";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 import type { Album, BandInfo } from "@/features/descargas/types";
 
 export const revalidate = 600;
@@ -25,7 +24,6 @@ const DESTACADOS_SLUGS = [
 ];
 
 export async function generateMetadata(): Promise<Metadata> {
-  const ogImage = await ogImageActual();
   return {
     title: "El Blog",
     description:
@@ -41,14 +39,12 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       siteName: "Punk Medallo",
       locale: "es_CO",
-      images: [{ url: ogImage, width: 1200, height: 630, type: "image/jpeg" }],
     },
     twitter: {
       card: "summary_large_image",
       title: "El Blog - Punk Medallo",
       description:
         "Archivo del punk de Medellín: más de 250 lanzamientos de bandas underground, descarga directa.",
-      images: [ogImage],
     },
   };
 }

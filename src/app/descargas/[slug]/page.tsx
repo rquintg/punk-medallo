@@ -11,7 +11,6 @@ import {
   albumTitle,
   albumUrl,
 } from "@/features/descargas/utils/seo";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 
 export const revalidate = 600;
 
@@ -22,7 +21,7 @@ interface AlbumPageProps {
 export async function generateMetadata({
   params,
 }: AlbumPageProps): Promise<Metadata> {
-  const [{ slug }, logoOg] = await Promise.all([params, ogImageActual()]);
+  const { slug } = await params;
   const album = await getAlbumBySlug(slug);
   if (!album) {
     return {
@@ -31,12 +30,6 @@ export async function generateMetadata({
   }
   const title = albumTitle(album);
   const url = albumUrl(album.slug);
-  const FALLBACK_IMAGE = {
-    url: logoOg,
-    width: 1200,
-    height: 630,
-    type: "image/jpeg",
-  } as const;
   return {
     title,
     description: albumDescription(album),
@@ -47,9 +40,6 @@ export async function generateMetadata({
       url,
       siteName: "Punk Medallo",
       locale: "es_CO",
-      images: album.coverUrl
-        ? [{ url: album.coverUrl, width: 1200, height: 1200 }]
-        : [FALLBACK_IMAGE],
     },
     alternates: {
       canonical: url,
@@ -58,7 +48,6 @@ export async function generateMetadata({
       card: "summary_large_image",
       title,
       description: albumDescription(album),
-      images: album.coverUrl ? [album.coverUrl] : [FALLBACK_IMAGE.url],
     },
   };
 }

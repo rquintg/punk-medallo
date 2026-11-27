@@ -11,6 +11,7 @@ export interface OrdenRow {
   descuento: number | null
   cupon_codigo: string | null
   metodo_pago: string | null
+  pagado_at: string | null
   estado: string
   created_at: string
 }

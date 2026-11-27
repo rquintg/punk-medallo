@@ -48,7 +48,7 @@ export async function getPrecioLimites(): Promise<PrecioLimites> {
   return { min, max: Math.max(max, min) }
 }
 
-const PRODUCTO_QUERY = '*, producto_imagenes(*), producto_variantes(*), categorias(*)'
+export const PRODUCTO_QUERY = '*, producto_imagenes(*), producto_variantes(*), categorias(*)'
 
 async function getProductosIdsPorTallas(tallas: Talla[]): Promise<string[]> {
   const { data } = await supabase

@@ -70,6 +70,7 @@ export default function Footer() {
                 { href: '/tienda/ofertas', label: 'Ofertas', Icon: ShoppingBag },
                 { href: '/boletas', label: 'Boletas', Icon: Headphones },
                 { href: '/tienda/rastrear', label: 'Rastrear pedido', Icon: Shield },
+                { href: '/cuenta', label: 'Mi cuenta', Icon: Users },
                 { href: '/terminos', label: 'Términos', Icon: FileText },
                 { href: '/politica-de-privacidad', label: 'Privacidad', Icon: Shield },
                 { href: '/politica-de-cookies', label: 'Cookies', Icon: Shield },

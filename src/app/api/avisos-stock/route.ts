@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { esTelefonoCoValido, normalizarTelefonoCo } from '@/lib/telefono'
 
 let adminClient: ReturnType<typeof createClient> | null = null
 
@@ -26,7 +27,8 @@ export async function POST(request: NextRequest) {
 
   const productoId = (body.producto_id ?? '').trim()
   const email = (body.email ?? '').trim().toLowerCase()
-  const telefono = (body.telefono ?? '').trim().replace(/[\s-]/g, '') || null
+  const telefonoRaw = (body.telefono ?? '').trim()
+  const telefono = telefonoRaw ? normalizarTelefonoCo(telefonoRaw) : null
   const talla = (body.talla ?? '').trim() || null
   const color = (body.color ?? '').trim() || null
 
@@ -34,7 +36,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 })
   }
 
-  if (telefono && !/^\+?[0-9]{7,15}$/.test(telefono)) {
+  if (telefono && !esTelefonoCoValido(telefono)) {
     return NextResponse.json({ error: 'Teléfono inválido' }, { status: 400 })
   }
 

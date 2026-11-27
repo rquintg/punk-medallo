@@ -2,28 +2,22 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import AdminHeader from '@/components/admin/admin-header'
-import StatusBadge from '@/components/admin/status-badge'
+import OrderStatusPanel from '@/components/admin/orders/order-status-panel'
 import { getOrdenByNumero } from '@/features/admin/services/ordenes'
-import { actualizarEstadoOrden } from '@/features/admin/actions/ordenes'
 import { getUsuarioActual, requirePermission } from '@/features/admin/utils/auth-server'
+import { getOrderTransitions } from '@/features/admin/utils/order-transitions'
 import { can } from '@/features/admin/utils/permissions'
 import { metodoPagoLabel } from '@/lib/metodo-pago'
+import {
+  esTelefonoCoValido,
+  formatearTelefonoCo,
+  telefonoParaTel,
+  telefonoParaWhatsApp,
+} from '@/lib/telefono'
 import EliminarOrdenButton from './eliminar-orden-button'
 
 interface Props {
   params: Promise<{ numero_pedido: string }>
-}
-
-const TRANSICIONES: Record<string, string[]> = {
-  pendiente: ['aprobado', 'rechazado'],
-  aprobado: ['preparando', 'cancelado'],
-  preparando: ['enviado'],
-  enviado: ['entregado'],
-  entregado: [],
-  rechazado: [],
-  cancelado: [],
-  anulado: [],
-  error: [],
 }
 
 export default async function OrdenDetallePage({ params }: Props) {
@@ -41,6 +35,13 @@ export default async function OrdenDetallePage({ params }: Props) {
 
   const esCOD = orden.metodo_pago === 'CONTRA_ENTREGA'
   const codPendiente = esCOD && ['aprobado', 'preparando'].includes(orden.estado.toLowerCase())
+  const telefonoValido = esTelefonoCoValido(orden.telefono)
+  const telHref = telefonoValido ? `tel:${telefonoParaTel(orden.telefono)}` : null
+  const whatsAppHref = telefonoValido
+    ? `https://wa.me/${telefonoParaWhatsApp(orden.telefono)}?text=${encodeURIComponent(
+        `Hola, te escribimos de Punk Medallo por tu pedido ${orden.numero_pedido}`,
+      )}`
+    : null
 
   return (
     <>
@@ -61,19 +62,27 @@ export default async function OrdenDetallePage({ params }: Props) {
 
       {codPendiente && (
         <div className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-400">
-          Pedido <strong>contra entrega</strong> sin cobrar: confirma por teléfono (
-          <a href={`tel:${orden.telefono}`} className="underline underline-offset-2 hover:text-amber-300">
-            {orden.telefono}
-          </a>{' '}
-          o{' '}
-          <a
-            href={`https://wa.me/57${(orden.telefono ?? '').replace(/\D/g, '').replace(/^57/, '')}?text=${encodeURIComponent(`Hola, te escribimos de Punk Medallo por tu pedido ${orden.numero_pedido}`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-2 hover:text-amber-300"
-          >
-            WhatsApp
-          </a>
+          Pedido <strong>contra entrega</strong> sin cobrar: confirma por telefono (
+          {telHref ? (
+            <a href={telHref} className="underline underline-offset-2 hover:text-amber-300">
+              {orden.telefono}
+            </a>
+          ) : (
+            <span>sin telefono valido</span>
+          )}
+          {whatsAppHref ? (
+            <>
+              {' '}o{' '}
+              <a
+                href={whatsAppHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-amber-300"
+              >
+                WhatsApp
+              </a>
+            </>
+          ) : null}
           ) antes de despachar.
         </div>
       )}
@@ -159,28 +168,14 @@ export default async function OrdenDetallePage({ params }: Props) {
 
           <div className="bg-[var(--admin-card)] border border-[var(--admin-card-border)] rounded-xl p-6">
             <h2 className="text-lg font-semibold text-[var(--admin-text)] mb-4">Actualizar estado</h2>
-            <div className="flex items-center gap-3 flex-wrap">
-              <StatusBadge status={orden.estado} />
-              {!puedeActualizarEstado && (
-                <span className="text-xs text-[var(--admin-text-dim)]">Sin permisos para cambiar estado</span>
-              )}
-              {TRANSICIONES[orden.estado.toLowerCase()]?.length === 0 && puedeActualizarEstado && (
-                <span className="text-sm text-[var(--admin-text-dim)]">Estado final</span>
-              )}
-              {puedeActualizarEstado && TRANSICIONES[orden.estado.toLowerCase()]?.map((estado) => (
-                <form key={estado} action={async () => {
-                  'use server'
-                  await actualizarEstadoOrden(orden.numero_pedido, estado)
-                }}>
-                  <button
-                    type="submit"
-                    className="px-4 py-1.5 rounded-lg bg-[var(--admin-accent)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
-                  >
-                    Marcar como {estado}
-                  </button>
-                </form>
-              ))}
-            </div>
+            <OrderStatusPanel
+              numero={orden.numero_pedido}
+              estado={orden.estado}
+              metodoPago={orden.metodo_pago}
+              pagadoAt={orden.pagado_at}
+              canUpdate={puedeActualizarEstado}
+              transitions={getOrderTransitions(orden.estado)}
+            />
           </div>
 
           {puedeEliminar && <EliminarOrdenButton numeroPedido={orden.numero_pedido} />}
@@ -200,7 +195,19 @@ export default async function OrdenDetallePage({ params }: Props) {
               </div>
               <div>
                 <dt className="text-[var(--admin-text-dim)]">Teléfono</dt>
-                <dd className="text-[var(--admin-text)]">{orden.telefono}</dd>
+                <dd className="text-[var(--admin-text)]">
+                  {orden.telefono ? (
+                    telHref ? (
+                      <a href={telHref} className="underline underline-offset-2 hover:text-[var(--admin-accent)]">
+                        {formatearTelefonoCo(orden.telefono)}
+                      </a>
+                    ) : (
+                      orden.telefono
+                    )
+                  ) : (
+                    '—'
+                  )}
+                </dd>
               </div>
               {orden.metodo_pago && (
                 <div>

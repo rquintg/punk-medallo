@@ -42,20 +42,11 @@ export const metadata: Metadata = {
     title: siteName,
     description,
     url: siteUrl,
-    images: [
-      {
-        url: ogImage,
-        width: 1200,
-        height: 630,
-        type: "image/jpeg",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: siteName,
     description,
-    images: [ogImage],
   },
   icons: {
     icon: "/favicon.ico",

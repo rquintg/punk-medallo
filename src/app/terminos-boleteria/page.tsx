@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ticket, ShieldCheck, Users, Ban, Mail, FileText, AlertTriangle } from "lucide-react";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const ogImage = await ogImageActual();
   return {
     title: "Términos de Boletería",
     description:
@@ -17,7 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: [{ url: ogImage, width: 1200, height: 630, type: "image/jpeg" }],
     },
   };
 }

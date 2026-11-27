@@ -356,3 +356,47 @@ select.input {
     border-color: var(--color-border);
   }
 }
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  nav,
+  footer,
+  .fixed,
+  [style*="position: fixed"],
+  [style*="position:fixed"] {
+    display: none !important;
+  }
+
+  .order-print {
+    padding-top: 0 !important;
+  }
+
+  .order-print > section {
+    padding-top: 0 !important;
+  }
+
+  .order-print,
+  .order-print * {
+    color: #111111 !important;
+    background: transparent !important;
+    border-color: #d4d4d4 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .order-print img {
+    filter: none !important;
+  }
+
+  .order-print a {
+    text-decoration: underline !important;
+  }
+}

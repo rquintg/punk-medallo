@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Cookie, Settings2, ShieldCheck, Clock, Mail, FileText } from "lucide-react";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const ogImage = await ogImageActual();
   return {
     title: "Política de Cookies",
     description:
-      "Política de cookies de Punk Medallo: qué son, tipos que usamos (necesarias, analítica, publicidad AdSense), duración, cómo configurar tu navegador y desactivar anuncios personalizados.",
+      "Política de cookies de Punk Medallo: tipos que usamos, duración, publicidad de terceros y cómo configurar o desactivar cookies en tu navegador.",
     alternates: { canonical: "/politica-de-cookies" },
     openGraph: {
       title: "Política de Cookies - Punk Medallo",
@@ -17,7 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: [{ url: ogImage, width: 1200, height: 630, type: "image/jpeg" }],
     },
   };
 }

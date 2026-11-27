@@ -9,6 +9,7 @@ import { Breadcrumbs } from '@/components/tienda/breadcrumbs'
 import CartDrawer from '@/components/tienda/cart-drawer'
 import ProductCard from '@/components/tienda/product-card'
 import Price from '@/components/tienda/price'
+import { SITE_URL } from '@/features/tienda/utils/seo'
 import ComprarPanel from './comprar-panel'
 import BoletasGalleryClient from './boletas-gallery-client'
 
@@ -21,7 +22,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const [evento, cfg] = await Promise.all([getEventoPublicoBySlug(slug), import('@/features/tienda/services/tienda-config').then((m) => m.getTiendaConfig())])
   if (!evento) return { title: 'Evento no encontrado' }
 
-  const ogImage = evento.imagenUrl ?? 'https://punkmedallo.com/logo_punk_medallo.jpg'
   const title = `${evento.titulo} — Boletas`
   const description = `${formatearFechaBoleta(evento.fechaEvento)} · ${evento.lugar}. Consigue tus boletas con QR único.`
 
@@ -37,7 +37,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: 'website',
       locale: 'es_CO',
       siteName: 'Punk Medallo',
-      images: [{ url: ogImage, width: 1200, height: 630, type: 'image/jpeg' }],
     },
   }
 }
@@ -57,8 +56,56 @@ export default async function EventoBoletasPage({ params }: PageProps) {
   const imagenes = evento.imagenUrl ? [{ url: evento.imagenUrl, alt: evento.titulo, width: 800, height: 1066, color: null as string | null }] : []
   const desde = evento.tipos.filter((t) => t.disponibles > 0).reduce<number | null>((min, t) => (min === null || t.precio < min ? t.precio : min), null)
 
+  const ofertasDisponibles = evento.tipos.filter(
+    (t) => t.activo && (t.disponibles ?? 0) > 0,
+  )
+
+  const eventJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: evento.titulo,
+    description: evento.descripcion ?? `${evento.titulo} en ${evento.lugar}`,
+    startDate: evento.fechaEvento,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    url: `${SITE_URL}/boletas/${evento.slug}`,
+    image: evento.imagenUrl
+      ? new URL(evento.imagenUrl, SITE_URL).toString()
+      : `${SITE_URL}/logo_punk_medallo.jpg`,
+    location: {
+      '@type': 'Place',
+      name: evento.lugar,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Medellin',
+        addressCountry: 'CO',
+      },
+    },
+    organizer: {
+      '@type': 'Organization',
+      name: 'Punk Medallo',
+      url: SITE_URL,
+    },
+    ...(ofertasDisponibles.length > 0
+      ? {
+          offers: ofertasDisponibles.map((tipo) => ({
+            '@type': 'Offer',
+            name: tipo.nombre,
+            price: tipo.precio,
+            priceCurrency: 'COP',
+            availability: 'https://schema.org/InStock',
+            url: `${SITE_URL}/boletas/${evento.slug}`,
+          })),
+        }
+      : {}),
+  }
+
   return (
     <div className="mx-auto max-w-7xl px-4 pt-20 pb-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
+      />
       <div className="mb-6 flex items-start justify-between gap-4">
         <Breadcrumbs
           segments={[

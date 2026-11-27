@@ -7,7 +7,6 @@ import BoleteriaHome from "@/components/home/boleteria-home";
 import LiveStream from "@/components/LiveStream";
 import { toEmbedUrl } from "@/lib/live-embed";
 import { getTiendaConfig } from "@/features/tienda/services/tienda-config";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 import { getProductosMasPedidos } from "@/features/tienda/services/products";
 import type { Producto } from "@/features/tienda/types";
 import type { EventoBoleto } from "@/features/boletas/types";
@@ -24,7 +23,6 @@ import { ProximosSkeleton, ArchivoSkeleton, DestacadosSkeleton, HeroSkeleton } f
 export const revalidate = 900;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const ogImage = await ogImageActual();
   return {
     title: "Punk Medallo - Radio 24/7 de puro punk",
     description: "Lo más grotesco, viejo, perdido en el tiempo y nuevo del punk local en un solo lugar",
@@ -36,7 +34,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: [{ url: ogImage, width: 1200, height: 630, type: "image/jpeg" }],
     },
   };
 }

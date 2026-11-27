@@ -38,9 +38,11 @@ function createCartItem(
   };
 }
 
-function itemKey(productoId: string, variantId: string | null, talla: Talla | null, color: string | null): string {
-  if (variantId) return `${productoId}::variant::${variantId}`
-  return `${productoId}::notalla::${talla ?? 'notalla'}::${color ?? 'nocolor'}`;
+export function cartItemKey(
+  item: Pick<CartItem, 'id' | 'variantId' | 'tallaSeleccionada' | 'colorSeleccionado'>,
+): string {
+  if (item.variantId) return `${item.id}::variant::${item.variantId}`
+  return `${item.id}::notalla::${item.tallaSeleccionada ?? 'notalla'}::${item.colorSeleccionado ?? 'nocolor'}`
 }
 
 interface CartState {
@@ -50,6 +52,7 @@ interface CartState {
   addItem: (producto: Producto, tallaSeleccionada?: Talla | null, colorSeleccionado?: string | null, cantidad?: number) => void;
   removeItem: (productoId: string, tallaSeleccionada?: Talla | null, colorSeleccionado?: string | null) => void;
   updateQuantity: (productoId: string, tallaSeleccionada: Talla | null, colorSeleccionado: string | null, cantidad: number) => void;
+  updatePrice: (key: string, precio: number) => void;
   clearCart: () => void;
   totalItems: () => number;
   totalPrecio: () => number;
@@ -70,10 +73,13 @@ export const useCart = create<CartState>()(
         const variantId = findVariantId(producto, tallaSeleccionada, colorSeleccionado)
 
         set((state) => {
-          const key = itemKey(producto.id, variantId, tallaSeleccionada, colorSeleccionado);
-          const existingIndex = state.items.findIndex(
-            (item) => itemKey(item.id, item.variantId, item.tallaSeleccionada, item.colorSeleccionado) === key,
-          );
+          const key = cartItemKey({
+            id: producto.id,
+            variantId,
+            tallaSeleccionada,
+            colorSeleccionado,
+          });
+          const existingIndex = state.items.findIndex((item) => cartItemKey(item) === key);
 
           if (existingIndex >= 0) {
             const updated = [...state.items];
@@ -136,6 +142,15 @@ export const useCart = create<CartState>()(
         }));
       },
 
+      updatePrice: (key, precio) => {
+        const precioSeguro = Math.max(0, Math.round(precio));
+        set((state) => ({
+          items: state.items.map((item) =>
+            cartItemKey(item) === key ? { ...item, precio: precioSeguro } : item,
+          ),
+        }));
+      },
+
       clearCart: () => set({ items: [] }),
 
       totalItems: () => get().items.reduce((sum, item) => sum + item.cantidad, 0),
@@ -145,7 +160,7 @@ export const useCart = create<CartState>()(
     }),
     {
       name: 'punk-medallo-cart',
-      version: 2,
+      version: 3,
       partialize: (state) => ({ items: state.items }),
       migrate: (persisted) => {
         const state = persisted as { items?: unknown[] }
@@ -163,8 +178,27 @@ export const useCart = create<CartState>()(
 
           if (!valid) return false
 
+          const talla = typeof item.tallaSeleccionada === 'string' ? item.tallaSeleccionada : null
+          const color = typeof item.colorSeleccionado === 'string' ? item.colorSeleccionado : null
+
+          // Carts viejos guardaban variantId null. Se recupera desde las
+          // variantes persistidas para validar stock por talla/color.
+          if (!item.variantId && (talla || color) && Array.isArray(item.variantes)) {
+            const variante = item.variantes.find((value) => {
+              if (!value || typeof value !== 'object') return false
+              const v = value as Record<string, unknown>
+              if (talla && v.talla !== talla) return false
+              if (color && v.color !== color) return false
+              return typeof v.id === 'string'
+            }) as { id?: unknown } | undefined
+
+            if (typeof variante?.id === 'string') {
+              item.variantId = variante.id
+            }
+          }
+
           if (!('variantId' in item)) {
-            (item as Record<string, unknown>).variantId = null
+            item.variantId = null
           }
 
           return true

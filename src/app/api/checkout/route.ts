@@ -6,11 +6,12 @@ import { getRateLimitKey, checkRateLimit } from '@/lib/rate-limit'
 import { logger, generateRequestId } from '@/lib/logger'
 import { firmarPedido, ORDER_VERIFY_COOKIE } from '@/lib/order-verify'
 import { sanitizeShipping } from '@/lib/sanitize'
+import { esTelefonoCoValido } from '@/lib/telefono'
 import { generateOrderNumber } from '@/lib/order-number'
 import { calcularEnvioConConfig, getDiasEntrega, esContraEntregaDisponible, calcularRecargoContraEntrega, calcularRecargoConConfig } from '@/data/envio'
 import { getTiendaConfig } from '@/features/tienda/services/tienda-config'
 import { getSupabaseAdmin } from '@/features/admin/services/supabase-admin'
-import { sendOrderConfirmation } from '@/lib/email'
+import { sendOrderConfirmation, sendOrderPendingEmail } from '@/lib/email'
 import { precioConDescuento } from '@/lib/precio'
 import { MAX_QUANTITY } from '@/features/tienda/constants'
 import type { CartItem } from '@/features/tienda/types'
@@ -167,6 +168,13 @@ export async function POST(request: NextRequest) {
     }
 
     const shipping = sanitizeShipping(rawShipping)
+    if (!esTelefonoCoValido(shipping.telefono)) {
+      return respond(
+        { error: 'Ingresa un celular colombiano valido (10 digitos, ej: 3001234567)' },
+        { status: 400 },
+      )
+    }
+
     const tiendaCfg = await getTiendaConfig()
     if (!tiendaCfg.tiendaActiva) {
       return respond({ error: 'Tienda en mantenimiento' }, { status: 503 })
@@ -537,6 +545,17 @@ export async function POST(request: NextRequest) {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://punkmedallo.com'
     const isLocal = siteUrl.startsWith('http://localhost') || siteUrl.startsWith('http://127.0.0.1')
     const redirectUrl = isLocal ? '' : `${siteUrl}/tienda/compra`
+
+    try {
+      await sendOrderPendingEmail({
+        orderNumber,
+        customerName: shipping.nombre,
+        email: shipping.email,
+        total: totalConDescuento,
+      })
+    } catch (emailError) {
+      console.error('sendOrderPendingEmail error:', emailError)
+    }
 
     logger.info('Pedido creado exitosamente', {
       requestId: rid,

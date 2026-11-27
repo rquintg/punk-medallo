@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Shirt, Timer, Undo2, Truck, MessageSquare, FileText } from "lucide-react";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const ogImage = await ogImageActual();
   return {
     title: "Política de Cambios",
     description:
@@ -20,14 +18,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          type: "image/jpeg",
-        },
-      ],
     },
   };
 }

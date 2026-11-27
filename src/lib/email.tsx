@@ -1,7 +1,9 @@
 import { Resend } from 'resend'
+import type { ReactElement } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { render } from '@react-email/components'
 import OrderConfirmation from '@/emails/order-confirmation'
+import OrderPending from '@/emails/order-pending'
 import OrderApproved from '@/emails/order-approved'
 import OrderDeclined from '@/emails/order-declined'
 import CartAbandoned from '@/emails/cart-abandoned'
@@ -50,6 +52,13 @@ export interface OrderConfirmationData {
   metodoPago?: string | null
   descuento?: number
   cuponCodigo?: string
+}
+
+export interface OrderPendingData {
+  orderNumber: string
+  customerName: string
+  email: string
+  total: number
 }
 
 export interface OrderApprovedData {
@@ -105,12 +114,20 @@ function getResend(): Resend {
 }
 
 const emailFrom = process.env.EMAIL_FROM ?? 'Punk Medallo <info@punkmedallo.com>'
+const emailReplyTo = process.env.EMAIL_REPLY_TO ?? 'info@punkmedallo.com'
+
+async function renderEmail(element: ReactElement): Promise<{ html: string; text: string }> {
+  const html = await render(element)
+  const text = await render(element, { plainText: true })
+  return { html, text }
+}
 
 export async function sendOrderConfirmation(data: OrderConfirmationData) {
   const siteUrl = sitioUrl()
   const logoUrl = await logoEmail()
+  const esContraEntrega = data.metodoPago === 'CONTRA_ENTREGA'
 
-  const html = await render(
+  const { html, text } = await renderEmail(
     <OrderConfirmation
       orderNumber={data.orderNumber}
       customerName={data.customerName}
@@ -136,13 +153,49 @@ export async function sendOrderConfirmation(data: OrderConfirmationData) {
   const resend = getResend()
   const { error } = await resend.emails.send({
     from: emailFrom,
+    replyTo: emailReplyTo,
     to: data.email,
-    subject: `Gracias por tu compra — ${data.orderNumber}`,
+    subject: esContraEntrega
+      ? `Pedido confirmado — ${data.orderNumber}`
+      : `Gracias por tu compra — ${data.orderNumber}`,
     html,
+    text,
   })
 
   if (error) {
     console.error('sendOrderConfirmation error:', error)
+  }
+
+  return { error }
+}
+
+export async function sendOrderPendingEmail(data: OrderPendingData) {
+  const siteUrl = sitioUrl()
+  const logoUrl = await logoEmail()
+
+  const { html, text } = await renderEmail(
+    <OrderPending
+      orderNumber={data.orderNumber}
+      customerName={data.customerName}
+      total={data.total}
+      orderUrl={`${siteUrl}/tienda/orden/${data.orderNumber}`}
+      trackingUrl={`${siteUrl}/tienda/rastrear`}
+      logoUrl={logoUrl}
+    />,
+  )
+
+  const resend = getResend()
+  const { error } = await resend.emails.send({
+    from: emailFrom,
+    replyTo: emailReplyTo,
+    to: data.email,
+    subject: `Estamos confirmando tu pago — ${data.orderNumber}`,
+    html,
+    text,
+  })
+
+  if (error) {
+    console.error('sendOrderPendingEmail error:', error)
   }
 
   return { error }
@@ -205,7 +258,7 @@ export async function reenviarTicketEmail(
 
     const qrUrl = await qrHosteado(b.codigo)
 
-    const html = await render(
+    const { html, text } = await renderEmail(
       TicketEmail({
         orderNumber: `Reenvío · ${b.codigo}`,
         customerName: b.titular_nombre ?? userEmail.split('@')[0],
@@ -231,9 +284,11 @@ export async function reenviarTicketEmail(
     const resend = getResend()
     const { error: sendError } = await resend.emails.send({
       from: emailFrom,
+      replyTo: emailReplyTo,
       to: userEmail,
       subject: `Tu boleta — ${b.codigo}`,
       html,
+      text,
     })
     if (sendError) throw new Error(sendError.message)
 
@@ -291,7 +346,7 @@ export async function sendTicketsEmail(
     })),
   )
 
-  const html = await render(
+  const { html, text } = await renderEmail(
     <TicketEmail
       orderNumber={data.orderNumber}
       customerName={data.customerName}
@@ -307,17 +362,23 @@ export async function sendTicketsEmail(
   const resend = getResend()
   await resend.emails.send({
     from: emailFrom,
+    replyTo: emailReplyTo,
     to: data.email,
     subject: `Tus boletas — ${data.orderNumber}`,
     html,
+    text,
   })
 }
 
+/**
+ * Correo corto legado. El flujo actual envia el recibo completo desde
+ * enviarEmailsAprobacion; no llamar en paralelo para no duplicar correos.
+ */
 export async function sendOrderApproved(data: OrderApprovedData) {
   const siteUrl = sitioUrl()
   const logoUrl = await logoEmail()
 
-  const html = await render(
+  const { html, text } = await renderEmail(
     <OrderApproved
       orderNumber={data.orderNumber}
       customerName={data.customerName}
@@ -330,9 +391,11 @@ export async function sendOrderApproved(data: OrderApprovedData) {
   const resend = getResend()
   const { error } = await resend.emails.send({
     from: emailFrom,
+    replyTo: emailReplyTo,
     to: data.email,
     subject: `¡Pago aprobado! — ${data.orderNumber}`,
     html,
+    text,
   })
 
   if (error) {
@@ -345,7 +408,7 @@ export async function sendOrderApproved(data: OrderApprovedData) {
 export async function sendOrderDeclined(data: OrderDeclinedData) {
   const logoUrl = await logoEmail()
 
-  const html = await render(
+  const { html, text } = await renderEmail(
     <OrderDeclined
       orderNumber={data.orderNumber}
       customerName={data.customerName}
@@ -357,9 +420,11 @@ export async function sendOrderDeclined(data: OrderDeclinedData) {
   const resend = getResend()
   const { error } = await resend.emails.send({
     from: emailFrom,
+    replyTo: emailReplyTo,
     to: data.email,
     subject: `Pago no procesado — ${data.orderNumber}`,
     html,
+    text,
   })
 
   if (error) {
@@ -373,7 +438,7 @@ export async function sendCartAbandoned(data: CartAbandonedData) {
   const siteUrl = sitioUrl()
   const logoUrl = await logoEmail()
 
-  const html = await render(
+  const { html, text } = await renderEmail(
     <CartAbandoned
       orderNumber={data.orderNumber}
       customerName={data.customerName}
@@ -388,9 +453,11 @@ export async function sendCartAbandoned(data: CartAbandonedData) {
   const resend = getResend()
   const { error } = await resend.emails.send({
     from: emailFrom,
+    replyTo: emailReplyTo,
     to: data.email,
     subject: `¿Olvidaste tu compra? — ${data.orderNumber}`,
     html,
+    text,
   })
 
   if (error) {
@@ -404,7 +471,7 @@ export async function sendOrderPreparing(data: OrderStatusEmailData) {
   const siteUrl = sitioUrl()
   const logoUrl = await logoEmail()
 
-  const html = await render(
+  const { html, text } = await renderEmail(
     <OrderPreparing
       orderNumber={data.orderNumber}
       customerName={data.customerName}
@@ -416,9 +483,11 @@ export async function sendOrderPreparing(data: OrderStatusEmailData) {
   const resend = getResend()
   const { error } = await resend.emails.send({
     from: emailFrom,
+    replyTo: emailReplyTo,
     to: data.email,
     subject: `Estamos preparando tu pedido — ${data.orderNumber}`,
     html,
+    text,
   })
 
   if (error) {
@@ -432,7 +501,7 @@ export async function sendOrderShipped(data: OrderStatusEmailData) {
   const siteUrl = sitioUrl()
   const logoUrl = await logoEmail()
 
-  const html = await render(
+  const { html, text } = await renderEmail(
     <OrderShipped
       orderNumber={data.orderNumber}
       customerName={data.customerName}
@@ -444,9 +513,11 @@ export async function sendOrderShipped(data: OrderStatusEmailData) {
   const resend = getResend()
   const { error } = await resend.emails.send({
     from: emailFrom,
+    replyTo: emailReplyTo,
     to: data.email,
     subject: `Tu pedido ${data.orderNumber} ha sido enviado`,
     html,
+    text,
   })
 
   if (error) {
@@ -460,7 +531,7 @@ export async function sendOrderDelivered(data: OrderStatusEmailData) {
   const siteUrl = sitioUrl()
   const logoUrl = await logoEmail()
 
-  const html = await render(
+  const { html, text } = await renderEmail(
     <OrderDelivered
       orderNumber={data.orderNumber}
       customerName={data.customerName}
@@ -472,9 +543,11 @@ export async function sendOrderDelivered(data: OrderStatusEmailData) {
   const resend = getResend()
   const { error } = await resend.emails.send({
     from: emailFrom,
+    replyTo: emailReplyTo,
     to: data.email,
     subject: `Tu pedido ${data.orderNumber} fue entregado`,
     html,
+    text,
   })
 
   if (error) {
@@ -487,7 +560,7 @@ export async function sendOrderDelivered(data: OrderStatusEmailData) {
 export async function sendStockAvailable(data: StockAvailableData) {
   const logoUrl = await logoEmail()
 
-  const html = await render(
+  const { html, text } = await renderEmail(
     <StockAvailable
       customerName={data.customerName}
       productName={data.productName}
@@ -500,9 +573,11 @@ export async function sendStockAvailable(data: StockAvailableData) {
   const resend = getResend()
   const { error } = await resend.emails.send({
     from: emailFrom,
+    replyTo: emailReplyTo,
     to: data.email,
     subject: `¡${data.productName}${data.comboLabel ? ` ${data.comboLabel}` : ''} volvió a estar disponible!`,
     html,
+    text,
   })
 
   if (error) {

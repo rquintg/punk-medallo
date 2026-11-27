@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.punkmedallo.com" }],
+        destination: "https://punkmedallo.com/:path*",
+        permanent: true,
+      },
+      {
         source: "/contact",
         destination: "/contacto",
         permanent: true,

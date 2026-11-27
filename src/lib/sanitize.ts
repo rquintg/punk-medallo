@@ -1,3 +1,5 @@
+import { normalizarTelefonoCo } from './telefono'
+
 export function sanitizeText(value: string): string {
   return value
     .replace(/<[^>]*>/g, '')
@@ -18,7 +20,7 @@ export function sanitizeShipping(shipping: {
   return {
     nombre: sanitizeText(shipping.nombre),
     email: shipping.email.trim().toLowerCase(),
-    telefono: shipping.telefono.replace(/\D/g, '').slice(0, 10),
+    telefono: normalizarTelefonoCo(shipping.telefono),
     direccion: sanitizeText(shipping.direccion),
     departamento: sanitizeText(shipping.departamento),
     ciudad: sanitizeText(shipping.ciudad),

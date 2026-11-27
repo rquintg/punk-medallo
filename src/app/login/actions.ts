@@ -24,5 +24,11 @@ export async function login(prevState: LoginState, formData: FormData): Promise<
   }
 
   const redirectTo = safeRedirect(formData.get('redirect') as string, DEFAULT_AUTH_REDIRECT)
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+
+  if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+    redirect(`/cuenta/seguridad?next=${encodeURIComponent(redirectTo)}`)
+  }
+
   redirect(redirectTo)
 }

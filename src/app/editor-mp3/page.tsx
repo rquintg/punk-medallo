@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { EditorClient } from "@/components/editor/EditorClient";
 
 const SITE_URL = "https://punkmedallo.com";
-const OG_IMAGE = `${SITE_URL}/logo_punk_medallo.jpg`;
 
 export const metadata: Metadata = {
   title: "Editor MP3 Gratis — Edita Metadatos ID3 (Título, Artista, Álbum y Portada)",
   description:
-    "Editor de metadatos MP3 gratuito, sin registro y 100% privado. Edita título, artista, álbum, año, género y portada de tus MP3. Edición por lotes con descarga individual o ZIP masivo. Todo se procesa en tu navegador.",
+    "Editor de metadatos MP3 gratis, sin registro y 100% privado. Edita título, artista, álbum, año, género y portada por lotes desde tu navegador.",
   keywords: [
     "editor mp3",
     "editar metadatos mp3",
@@ -27,22 +26,12 @@ export const metadata: Metadata = {
     siteName: "Punk Medallo",
     type: "website",
     locale: "es_CO",
-    images: [
-      {
-        url: OG_IMAGE,
-        width: 1080,
-        height: 1080,
-        alt: "Punk Medallo — Editor MP3",
-        type: "image/jpeg",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Editor MP3 Gratis — Edita Metadatos ID3 | Punk Medallo",
     description:
       "Editor MP3 online gratis. Edita título, artista, álbum y portada por lotes. 100% en tu navegador.",
-    images: [OG_IMAGE],
   },
   robots: {
     index: true,
@@ -60,7 +49,7 @@ const softwareSchema = {
   description:
     "Editor gratuito de metadatos MP3 (ID3v2.3). Edita título, artista, álbum, año, género y portada. Edición por lotes, descarga individual o ZIP, 100% en el navegador sin subir archivos.",
   url: `${SITE_URL}/editor-mp3`,
-  image: OG_IMAGE,
+  image: `${SITE_URL}/logo_punk_medallo.jpg`,
   author: { "@type": "Organization", name: "Punk Medallo", url: SITE_URL },
   featureList: [
     "Editar título, artista, álbum, año, género y comentario",

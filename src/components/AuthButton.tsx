@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import type { User } from '@supabase/supabase-js'
-import { LucideUserKey, UserRoundXIcon, PackageSearch, Ticket } from 'lucide-react'
+import { LucideUserKey, UserRoundXIcon, UserRound, Ticket } from 'lucide-react'
 
 export default function AuthButton() {
   const [user, setUser] = useState<User | null>(null)
@@ -37,12 +37,12 @@ export default function AuthButton() {
     return (
       <div className="flex items-center gap-2">
         <Link
-          href="/cuenta/pedidos"
+          href="/cuenta"
           className="hidden items-center gap-2 rounded-md border border-neutral-700 bg-surface px-3 py-2 text-sm text-white transition-colors hover:border-primary hover:text-primary sm:flex"
-          title="Mis pedidos"
+          title="Mi cuenta"
         >
-          <PackageSearch size={18} aria-hidden="true" />
-          <span className="text-xs">Pedidos</span>
+          <UserRound size={18} aria-hidden="true" />
+          <span className="text-xs">Cuenta</span>
         </Link>
         <Link
           href="/cuenta/boletas"

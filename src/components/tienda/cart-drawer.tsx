@@ -1,19 +1,22 @@
 'use client';
 
 import { useEffect, useCallback } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
-import { X, Minus, Plus, ShoppingBag, Truck } from 'lucide-react';
-import { useCart } from '@/features/tienda/store/use-cart';
+import { X, ShoppingBag, Truck } from 'lucide-react';
+import { cartItemKey, useCart } from '@/features/tienda/store/use-cart';
+import {
+  cartValidationKey,
+  useCartValidation,
+} from '@/features/tienda/hooks/use-cart-validation';
 import Price from './price';
 import CartIcon from './cart-icon';
+import CartLineItem from './cart-line-item';
 import AuthButton from '@/components/AuthButton';
 import { useTiendaConfig } from '@/hooks/useTiendaConfig';
-import type { CartItem, Talla } from '@/features/tienda/types';
 
 export default function CartDrawer() {
-  const { items, updateQuantity, removeItem, clearCart, totalItems, totalPrecio, drawerOpen, setDrawerOpen } =
-    useCart();
+  const { items, clearCart, totalItems, totalPrecio, drawerOpen, setDrawerOpen } = useCart();
+  const validation = useCartValidation(items, drawerOpen);
 
   const open = useCallback(() => setDrawerOpen(true), [setDrawerOpen]);
   const close = useCallback(() => setDrawerOpen(false), [setDrawerOpen]);
@@ -111,11 +114,10 @@ export default function CartDrawer() {
             <>
               <ul className="flex-1 overflow-y-auto px-5 py-4">
                 {items.map((item) => (
-                  <CartItemRow
-                    key={`${item.id}::${item.tallaSeleccionada ?? 'notalla'}::${item.colorSeleccionado ?? 'nocolor'}::${(item as any).variantId ?? 'novar'}`}
+                  <CartLineItem
+                    key={cartItemKey(item)}
                     item={item}
-                    onUpdateQuantity={updateQuantity}
-                    onRemove={removeItem}
+                    validation={validation[cartValidationKey(item.id, item.variantId)]}
                   />
                 ))}
               </ul>
@@ -156,113 +158,5 @@ export default function CartDrawer() {
         </div>
       </div>
     </>
-  );
-}
-
-function CartItemRow({
-  item,
-  onUpdateQuantity,
-  onRemove,
-}: {
-  item: CartItem;
-  onUpdateQuantity: (productoId: string, talla: Talla | null, color: string | null, cantidad: number) => void;
-  onRemove: (productoId: string, talla?: Talla | null, color?: string | null) => void;
-}) {
-  const image = item.imagenes[0];
-
-  return (
-    <li className="flex gap-3 border-b border-neutral-800 py-4 last:border-0">
-      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-neutral-900">
-        {image ? (
-          <Image
-            src={image.url}
-            alt={image.alt}
-            fill
-            sizes="80px"
-            className="object-cover"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-xs text-neutral-600">
-            Sin img
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-1 flex-col gap-1.5">
-        <div className="flex justify-between gap-2">
-          <Link
-            href={`/tienda/${item.slug}`}
-            className="text-sm font-semibold leading-tight text-white transition-colors hover:text-primary"
-          >
-            {item.nombre}
-          </Link>
-          <button
-            type="button"
-            onClick={() => onRemove(item.id, item.tallaSeleccionada, item.colorSeleccionado)}
-            className="shrink-0 text-neutral-500 transition-colors hover:text-primary"
-            aria-label={`Eliminar ${item.nombre} del carrito`}
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-          {item.tallaSeleccionada && (
-            <span className="text-xs text-neutral-500">
-              Talla:{' '}
-              <span className="font-medium text-neutral-400">{item.tallaSeleccionada}</span>
-            </span>
-          )}
-          {item.colorSeleccionado && (
-            <span className="text-xs text-neutral-500">
-              Color:{' '}
-              <span className="font-medium text-neutral-400">{item.colorSeleccionado}</span>
-            </span>
-          )}
-        </div>
-
-        <div className="mt-1 flex items-end justify-between">
-          <div className="flex items-center rounded-md border border-neutral-700 bg-neutral-900">
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateQuantity(
-                  item.id,
-                  item.tallaSeleccionada,
-                  item.colorSeleccionado,
-                  item.cantidad - 1,
-                )
-              }
-              className="flex h-8 w-8 items-center justify-center text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white"
-              aria-label="Disminuir cantidad"
-            >
-              <Minus size={14} />
-            </button>
-            <span className="flex h-8 w-9 items-center justify-center text-sm font-semibold text-white">
-              {item.cantidad}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateQuantity(
-                  item.id,
-                  item.tallaSeleccionada,
-                  item.colorSeleccionado,
-                  item.cantidad + 1,
-                )
-              }
-              className="flex h-8 w-8 items-center justify-center text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white"
-              aria-label="Aumentar cantidad"
-            >
-              <Plus size={14} />
-            </button>
-          </div>
-
-          <span className="text-base font-bold text-primary">
-            <Price amount={item.precio * item.cantidad} />
-          </span>
-        </div>
-      </div>
-    </li>
   );
 }

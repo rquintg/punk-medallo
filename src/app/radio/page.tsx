@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import RadioClient from "./radio-client";
 import RadioHero from "@/components/radio/radio-hero";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 import { getTiendaConfig } from "@/features/tienda/services/tienda-config";
 
 export const revalidate = 86400;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const ogImage = await ogImageActual();
   return {
     title: "Radio — Punk Medallo 24/7",
     description: "Escucha la radio 24/7 de Punk Medallo: lo que suena ahora, lo que sonó hace poco y pide tu canción en vivo.",
@@ -19,7 +17,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: [{ url: ogImage, width: 1200, height: 630, type: "image/jpeg" }],
     },
   };
 }

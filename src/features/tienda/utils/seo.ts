@@ -68,6 +68,7 @@ export function productJsonLd(
       availability: product.stock > 0
         ? 'https://schema.org/InStock'
         : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
       url: `${TIENDA_URL}/${product.slug}`,
       shippingDetails: {
         '@type': 'OfferShippingDetails',
@@ -97,7 +98,7 @@ export function productJsonLd(
         },
       },
     },
-    merchantReturnPolicy: {
+    hasMerchantReturnPolicy: {
       '@type': 'MerchantReturnPolicy',
       returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
       merchantReturnLink: `${SITE_URL}/politica-de-cambios`,

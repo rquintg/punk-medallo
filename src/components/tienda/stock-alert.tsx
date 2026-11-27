@@ -4,6 +4,11 @@ import { useEffect, useState } from 'react'
 import { BellRing, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
+import {
+  esTelefonoCoValido,
+  formatearTelefonoCo,
+  normalizarTelefonoCo,
+} from '@/lib/telefono'
 
 interface StockAlertProps {
   productoId: string
@@ -42,6 +47,12 @@ export function StockAlert({ productoId, talla, color }: StockAlertProps) {
       return
     }
 
+    const telefonoNormalizado = normalizarTelefonoCo(telefono)
+    if (telefono.trim() && !esTelefonoCoValido(telefonoNormalizado)) {
+      toast.error('Ingresa un celular colombiano valido (10 digitos, ej: 3001234567)')
+      return
+    }
+
     setPending(true)
     try {
       const res = await fetch('/api/avisos-stock', {
@@ -50,7 +61,7 @@ export function StockAlert({ productoId, talla, color }: StockAlertProps) {
         body: JSON.stringify({
           producto_id: productoId,
           email: email.trim(),
-          telefono: telefono.trim() || null,
+          telefono: telefonoNormalizado || null,
           talla: talla ?? null,
           color: color ?? null,
         }),
@@ -103,6 +114,7 @@ export function StockAlert({ productoId, talla, color }: StockAlertProps) {
             type="tel"
             value={telefono}
             onChange={(e) => setTelefono(e.target.value)}
+            onBlur={() => setTelefono((prev) => formatearTelefonoCo(prev))}
             placeholder="WhatsApp opcional (ej. 3001234567)"
             className="flex-1 rounded-md border border-neutral-700 bg-surface px-3 py-2 text-sm text-white outline-none transition-colors placeholder:text-neutral-600 focus:border-primary"
           />

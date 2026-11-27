@@ -35,6 +35,20 @@ export interface ProductosResponse {
   total: number
 }
 
+export async function getProductosActivosCount(): Promise<number> {
+  const supabase = getSupabaseAdmin()
+  const { count, error } = await (supabase.from('productos') as any)
+    .select('id', { count: 'exact', head: true })
+    .eq('activo', true)
+
+  if (error) {
+    console.error('getProductosActivosCount error:', error.message)
+    return 0
+  }
+
+  return count ?? 0
+}
+
 function mergeStock(
   productos: ProductoRow[],
   variantesMap: Map<string, { stock_total: number; count: number }>,

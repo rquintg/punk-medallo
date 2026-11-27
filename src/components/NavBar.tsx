@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Radio, Menu, X } from "lucide-react";
+import StoreAnnouncementBar from "@/components/home/store-announcement-bar";
 
 const navLinksBase = [
   { href: "/", label: "Inicio" },
@@ -13,7 +14,12 @@ const navLinksBase = [
   { href: "/fotos", label: "Registro Fotográfico" },
 ];
 
-export default function NavBar(_props: { tiendaActiva?: boolean; boleteriaActiva?: boolean } = {}) {
+export default function NavBar({
+  tiendaActiva = false,
+}: {
+  tiendaActiva?: boolean;
+  boleteriaActiva?: boolean;
+} = {}) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const pathname = usePathname();
@@ -47,6 +53,7 @@ export default function NavBar(_props: { tiendaActiva?: boolean; boleteriaActiva
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cierra el menu movil al cambiar de ruta
     setIsMenuOpen(false);
   }, [pathname]);
 
@@ -60,6 +67,9 @@ export default function NavBar(_props: { tiendaActiva?: boolean; boleteriaActiva
               : "bg-transparent backdrop-blur-[2px] border-white/5"
           }`}
       >
+        {pathname === "/" ? (
+          <StoreAnnouncementBar visible={!isScrolled} tiendaActiva={tiendaActiva} />
+        ) : null}
         <div className="max-w-7xl mx-auto px-4">
           <div
             className={`flex items-center transition-all duration-[400ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${

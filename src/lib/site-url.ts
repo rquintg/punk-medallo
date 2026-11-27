@@ -13,9 +13,14 @@ export function sitioUrl(): string {
 // En desarrollo SIEMPRE apunta a localhost:3000 (el code_verifier de PKCE vive
 // en la cookie del origin que inició el registro — si el email llevara a otro
 // dominio, el intercambio del code fallaría). En producción usa la env cruda.
-export function authRedirectUrl(): string {
-  if (process.env.NODE_ENV === 'development') return 'http://localhost:3000/auth/callback'
-  const env = process.env.NEXT_PUBLIC_SITE_URL
-  const base = env && !env.includes('localhost') ? env : 'https://punkmedallo.com'
-  return `${base.replace(/\/+$/, '')}/auth/callback`
+export function authRedirectUrl(next?: string): string {
+  const base =
+    process.env.NODE_ENV === 'development'
+      ? 'http://localhost:3000/auth/callback'
+      : `${(process.env.NEXT_PUBLIC_SITE_URL && !process.env.NEXT_PUBLIC_SITE_URL.includes('localhost')
+          ? process.env.NEXT_PUBLIC_SITE_URL
+          : 'https://punkmedallo.com'
+        ).replace(/\/+$/, '')}/auth/callback`
+
+  return next ? `${base}?next=${encodeURIComponent(next)}` : base
 }

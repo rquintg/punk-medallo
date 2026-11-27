@@ -10,46 +10,46 @@ import { getTiendaConfig } from "@/features/tienda/services/tienda-config";
 
 const SITE_URL = "https://punkmedallo.com";
 
-const staticRoutes: Array<{
-  url: string;
-  changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
-  priority: number;
-}> = [
-  { url: "", changeFrequency: "weekly", priority: 1 },
-  { url: "/descargas", changeFrequency: "weekly", priority: 0.8 },
-  { url: "/tienda", changeFrequency: "weekly", priority: 0.8 },
-  { url: "/tienda/ofertas", changeFrequency: "weekly", priority: 0.7 },
-  { url: "/radio", changeFrequency: "daily", priority: 0.8 },
-  { url: "/fotos", changeFrequency: "daily", priority: 0.8 },
-  { url: "/eventos", changeFrequency: "daily", priority: 0.8 },
-  { url: "/editor-mp3", changeFrequency: "monthly", priority: 0.8 },
-  { url: "/about", changeFrequency: "monthly", priority: 0.7 },
-  { url: "/amigos", changeFrequency: "monthly", priority: 0.7 },
-  { url: "/contacto", changeFrequency: "monthly", priority: 0.7 },
-  { url: "/politica-de-privacidad", changeFrequency: "monthly", priority: 0.5 },
-  { url: "/politica-de-cookies", changeFrequency: "monthly", priority: 0.5 },
-  { url: "/politica-de-cambios", changeFrequency: "monthly", priority: 0.5 },
-  { url: "/terminos", changeFrequency: "monthly", priority: 0.5 },
-  { url: "/terminos-boleteria", changeFrequency: "monthly", priority: 0.5 },
-];
+const staticRoutes = [
+  "",
+  "/descargas",
+  "/tienda",
+  "/tienda/ofertas",
+  "/radio",
+  "/fotos",
+  "/eventos",
+  "/editor-mp3",
+  "/about",
+  "/amigos",
+  "/contacto",
+  "/politica-de-privacidad",
+  "/politica-de-cookies",
+  "/politica-de-cambios",
+  "/terminos",
+  "/terminos-boleteria",
+] as const;
 
 export const revalidate = 3600;
 
+function fechaValida(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let cfg: { tiendaActiva: boolean; boleteriaActiva: boolean } | null = null
-  try { cfg = await getTiendaConfig() } catch {}
-  const tiendaActiva = cfg?.tiendaActiva ?? true
-  const boleteriaActiva = cfg?.boleteriaActiva ?? false
-  const filteredStatic = staticRoutes.filter((r) => {
-    if (r.url.startsWith('/tienda') && !tiendaActiva) return false
-    return true
-  })
-  const entries: MetadataRoute.Sitemap = filteredStatic.map((route) => ({
-    url: `${SITE_URL}${route.url}`,
-    lastModified: new Date(),
-    changeFrequency: route.changeFrequency,
-    priority: route.priority,
-  }));
+  let cfg: { tiendaActiva: boolean; boleteriaActiva: boolean } | null = null;
+  try {
+    cfg = await getTiendaConfig();
+  } catch {}
+  const tiendaActiva = cfg?.tiendaActiva ?? true;
+  const boleteriaActiva = cfg?.boleteriaActiva ?? false;
+
+  const entries: MetadataRoute.Sitemap = staticRoutes
+    .filter((route) => !(route.startsWith("/tienda") && !tiendaActiva))
+    .map((route) => ({
+      url: `${SITE_URL}${route}`,
+    }));
 
   let albumEntries: MetadataRoute.Sitemap = [];
   try {
@@ -58,11 +58,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const pushAlbum = (slug: string, post: { updated?: string | null }) => {
       if (seenSlugs.has(slug)) return;
       seenSlugs.add(slug);
+      const lastModified = fechaValida(post.updated);
       albumEntries.push({
         url: `${SITE_URL}/descargas/${slug}`,
-        lastModified: post.updated ? new Date(post.updated) : new Date(),
-        changeFrequency: "monthly" as const,
-        priority: 0.5,
+        ...(lastModified ? { lastModified } : {}),
       });
     };
     for (const post of archive.posts) {
@@ -101,9 +100,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })
       .map((slug) => ({
         url: `${SITE_URL}/descargas/banda/${slug}`,
-        lastModified: new Date(),
-        changeFrequency: "monthly" as const,
-        priority: 0.4,
       }));
   } catch {
     bandEntries = [];
@@ -114,12 +110,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     try {
       const productos = await getProductosFiltrados();
       productEntries = productos.map((p) => {
-        const t = new Date(p.fechaCreacion);
+        const lastModified =
+          fechaValida(p.updatedAt) ?? fechaValida(p.fechaCreacion);
         return {
           url: `${SITE_URL}/tienda/${p.slug}`,
-          lastModified: Number.isNaN(t.getTime()) ? new Date() : t,
-          changeFrequency: "weekly" as const,
-          priority: 0.6,
+          ...(lastModified ? { lastModified } : {}),
         };
       });
     } catch {
@@ -133,9 +128,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const categorias = await getCategorias();
       categoriaEntries = categorias.map((c) => ({
         url: `${SITE_URL}/tienda/categoria/${c.slug}`,
-        lastModified: new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
       }));
     } catch {
       categoriaEntries = [];
@@ -145,21 +137,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let boletasEntries: MetadataRoute.Sitemap = [];
   if (boleteriaActiva) {
     try {
-      const { listarEventosActivos } = await import('@/features/boletas/services/public')
-      const eventos = await listarEventosActivos()
+      const { listarEventosActivos } = await import('@/features/boletas/services/public');
+      const eventos = await listarEventosActivos();
       boletasEntries = [
-        { url: `${SITE_URL}/boletas`, lastModified: new Date(), changeFrequency: "weekly" as const, priority: 0.7 },
-        ...eventos.map((e) => ({
-          url: `${SITE_URL}/boletas/${e.slug}`,
-          lastModified: new Date(e.fechaEvento),
-          changeFrequency: "weekly" as const,
-          priority: 0.6,
-        })),
-      ]
+        { url: `${SITE_URL}/boletas` },
+        ...eventos.map((e) => {
+          const lastModified = fechaValida(e.fechaEvento);
+          return {
+            url: `${SITE_URL}/boletas/${e.slug}`,
+            ...(lastModified ? { lastModified } : {}),
+          };
+        }),
+      ];
     } catch {
       boletasEntries = [];
     }
   }
 
-  return [...entries, ...albumEntries, ...bandEntries, ...productEntries, ...categoriaEntries, ...boletasEntries];
+  return [
+    ...entries,
+    ...albumEntries,
+    ...bandEntries,
+    ...productEntries,
+    ...categoriaEntries,
+    ...boletasEntries,
+  ];
 }

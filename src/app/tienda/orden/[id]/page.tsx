@@ -27,6 +27,8 @@ import { ORDER_VERIFY_COOKIE, verificarFirma } from '@/lib/order-verify'
 import VerificarOrdenForm from '../verificar-orden-form'
 import type { PedidoItem } from '@/features/tienda/types'
 import BoletaOrdenView, { type PagoResumenFila } from '@/components/tienda/order-boletas'
+import RepeatOrderButton from '@/components/tienda/repeat-order-button'
+import PrintOrderButton from '@/components/tienda/print-order-button'
 import { ogImageActual } from '@/features/tienda/utils/seo'
 
 interface OrderPageProps {
@@ -329,9 +331,9 @@ export default async function OrderPage({ params }: OrderPageProps) {
   ]
 
   return (
-    <div  className="mx-auto max-w-6xl px-4 pt-20 pb-8">
+    <div className="order-print mx-auto max-w-6xl px-4 pt-20 pb-8">
       <ScrollToTop />
-      <div className="mx-auto max-w-7xl px-4 pt-6">
+      <div className="mx-auto max-w-7xl px-4 pt-6 print:hidden">
         <Breadcrumbs
           segments={[
             { label: 'Tienda', href: '/tienda' },
@@ -341,7 +343,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
       </div>
 
       {!verificado && (
-        <div className="container mx-auto max-w-7xl px-4 pt-6">
+        <div className="container mx-auto max-w-7xl px-4 pt-6 print:hidden">
           <div className="rounded-lg border border-neutral-800 bg-surface p-5 sm:p-6">
             <div className="mb-4 flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-950/60">
@@ -423,7 +425,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
       />
       )}
 
-      <div className="container mx-auto max-w-7xl px-4 pb-16">
+      <div className="container mx-auto max-w-7xl px-4 pb-16 print:hidden">
         <div className="rounded-lg border border-neutral-800 bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -452,6 +454,12 @@ export default async function OrderPage({ params }: OrderPageProps) {
         </div>
 
         <div className="mt-8 flex flex-col items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {!esPedidoBoletas && (
+              <RepeatOrderButton numeroPedido={pedido.numero_pedido} />
+            )}
+            <PrintOrderButton />
+          </div>
           <Link
             href="/tienda"
             className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-8 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700"

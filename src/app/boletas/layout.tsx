@@ -1,25 +1,32 @@
-import type { Metadata } from 'next'
-import { getTiendaConfig } from '@/features/tienda/services/tienda-config'
-import Mantenimiento from '@/components/mantenimiento'
+import type { Metadata } from "next";
+import StorefrontMaintenance from "@/components/tienda/storefront-maintenance";
+import { getTiendaConfig, LOGO_DEFAULT } from "@/features/tienda/services/tienda-config";
 
 export async function generateMetadata(): Promise<Metadata> {
   try {
-    const cfg = await getTiendaConfig()
-    if (!cfg.boleteriaActiva) return { robots: { index: false, follow: false } }
+    const cfg = await getTiendaConfig();
+
+    if (!cfg.boleteriaActiva) {
+      return { robots: { index: false, follow: false } };
+    }
   } catch {}
-  return {}
+
+  return {};
 }
 
 export default async function BoletasLayout({ children }: { children: React.ReactNode }) {
+  let boleteriaActiva = true;
+  let logoUrl = LOGO_DEFAULT;
+
   try {
-    const cfg = await getTiendaConfig()
-    if (!cfg.boleteriaActiva) {
-      return (
-        <div className="mx-auto max-w-6xl px-4 pt-20 pb-8">
-          <Mantenimiento titulo="Boletería en mantenimiento" mensaje="Estamos preparando la boletería para el próximo evento. Vuelve pronto." />
-        </div>
-      )
-    }
+    const cfg = await getTiendaConfig();
+    boleteriaActiva = cfg.boleteriaActiva;
+    logoUrl = cfg.logoUrl ?? LOGO_DEFAULT;
   } catch {}
-  return <>{children}</>
+
+  if (!boleteriaActiva) {
+    return <StorefrontMaintenance variant="boletas" logoUrl={logoUrl} />;
+  }
+
+  return <>{children}</>;
 }

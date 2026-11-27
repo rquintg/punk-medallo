@@ -15,7 +15,6 @@ import type {
   PaginaFotos,
 } from "@/features/fotos/types";
 import { srcMasCercana } from "@/features/fotos/types";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 
 export const revalidate = 600;
 
@@ -125,12 +124,8 @@ function captionExcerpt(foto: FotoFacebook, max: number): string {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [{ fotos }, logoOg] = await Promise.all([obtenerPaginas(), ogImageActual()]);
+  const { fotos } = await obtenerPaginas();
   const masReciente: FotoFacebook | undefined = fotos.items[0];
-
-  const ogImage = masReciente
-    ? { url: srcMasCercana(masReciente, 1200), type: "image/jpeg" }
-    : { url: logoOg, width: 1200, height: 630, type: "image/jpeg" };
 
   return {
     title: "Registro Fotográfico",
@@ -151,7 +146,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: [ogImage],
     },
   };
 }

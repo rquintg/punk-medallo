@@ -5,12 +5,11 @@ import { CalendarDays, MapPin, Ticket } from 'lucide-react'
 import { listarEventosActivos } from '@/features/boletas/services/public'
 import Price from '@/components/tienda/price'
 import { formatBogota } from '@/lib/format-bogota'
-import { ogImageActual } from '@/features/tienda/utils/seo'
 import CartDrawer from '@/components/tienda/cart-drawer'
 import { BoletasFilters } from '@/components/boletas/boletas-filters'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [{ boleteriaActiva }, ogImage] = await Promise.all([import('@/features/tienda/services/tienda-config').then((m) => m.getTiendaConfig()), ogImageActual()])
+  const { boleteriaActiva } = await import('@/features/tienda/services/tienda-config').then((m) => m.getTiendaConfig())
   return {
     title: 'La Boleteria - Punk Medallo',
     description:
@@ -24,7 +23,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: 'website',
       locale: 'es_CO',
       siteName: 'Punk Medallo',
-      images: [{ url: ogImage, width: 1200, height: 630, type: 'image/jpeg' }],
     },
   }
 }

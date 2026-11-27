@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail, Phone, MapPin, MessageCircle, Shield, FileText } from "lucide-react";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 
 export const revalidate = 600;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const ogImage = await ogImageActual();
   return {
     title: "Contacto",
     description: "Contacta a Punk Medallo: WhatsApp, correo info@punkmedallo.com, Medellín. Dudas sobre tienda, boletería, descargas y demos de bandas.",
@@ -18,7 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: [{ url: ogImage, width: 1200, height: 630, type: "image/jpeg" }],
     },
   };
 }

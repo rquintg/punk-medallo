@@ -1,6 +1,7 @@
 'use client'
 
 import { useTransition, useState, useRef } from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
 import { updateTiendaConfig, updateTiendaConfigValor, subirLogo, restaurarLogo } from '@/features/admin/actions/tienda-config'
 import type { TiendaConfig } from '@/features/tienda/services/tienda-config'
@@ -56,7 +57,15 @@ function NumberField({
   )
 }
 
-export default function TiendaConfigForm({ initial, puedeEditar }: { initial: TiendaConfig; puedeEditar: boolean }) {
+export default function TiendaConfigForm({
+  initial,
+  puedeEditar,
+  productosActivos,
+}: {
+  initial: TiendaConfig
+  puedeEditar: boolean
+  productosActivos: number
+}) {
   const [pending, start] = useTransition()
   const [liveUrlDraft, setLiveUrlDraft] = useState(initial.liveUrl ?? '')
   const [liveTituloDraft, setLiveTituloDraft] = useState(initial.liveTitulo ?? '')
@@ -125,6 +134,24 @@ export default function TiendaConfigForm({ initial, puedeEditar }: { initial: Ti
       {/* Visibilidad */}
       <div className="card-section space-y-5">
         <h3 className="admin-section-title">Visibilidad</h3>
+        {initial.tiendaActiva && productosActivos === 0 ? (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-400">
+            <p className="font-semibold">La tienda esta activa sin productos.</p>
+            <p>
+              El catalogo se vera vacio. Carga al menos un producto activo antes de abrirla.{' '}
+              <Link
+                href="/admin/productos/nuevo"
+                className="underline underline-offset-2 hover:text-amber-300"
+              >
+                Crear producto
+              </Link>
+            </p>
+          </div>
+        ) : !initial.tiendaActiva && productosActivos === 0 ? (
+          <p className="rounded-lg border border-[var(--admin-card-border)] bg-[var(--admin-input-bg)] px-4 py-3 text-sm text-[var(--admin-text-muted)]">
+            No hay productos activos. Si activas la tienda ahora, el catalogo estara vacio.
+          </p>
+        ) : null}
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="font-medium text-[var(--admin-text)]">Tienda</p>

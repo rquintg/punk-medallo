@@ -39,6 +39,7 @@ export interface DbProduct {
   stock: number;
   destacado: boolean;
   fecha_creacion: string;
+  updated_at?: string | null;
   producto_imagenes: DbProductImage[] | null;
   producto_variantes?: DbProductVariant[] | null;
 }
@@ -118,6 +119,7 @@ export function mapDbProductoToProducto(db: DbProduct): Producto {
       stock,
       variantes,
       fechaCreacion: db.fecha_creacion,
+      updatedAt: db.updated_at ?? db.fecha_creacion,
       destacado: db.destacado,
       imagenes,
     };
@@ -137,6 +139,7 @@ export function mapDbProductoToProducto(db: DbProduct): Producto {
     coloresDisponibles: db.colores_disponibles,
     stock: db.stock,
     fechaCreacion: db.fecha_creacion,
+    updatedAt: db.updated_at ?? db.fecha_creacion,
     destacado: db.destacado,
     imagenes,
   };

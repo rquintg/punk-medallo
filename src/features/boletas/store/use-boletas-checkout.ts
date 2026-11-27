@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { esTelefonoCoValido } from '@/lib/telefono'
 
 export interface ItemSeleccion {
   tipoId: string
@@ -52,7 +53,7 @@ export const useBoletasCheckout = create<BoletasCheckoutState>()(
       validateStep1: () => {
         const { clienteNombre, telefono, aceptaPrivacidad, aceptaTerminosBoleteria } = get()
         if (!clienteNombre.trim() || clienteNombre.trim().length < 2) return 'Ingresa tu nombre completo'
-        if (telefono.replace(/\D/g, '').length < 10) return 'El telefono debe tener al menos 10 digitos (ej: 3001234567)'
+        if (!esTelefonoCoValido(telefono)) return 'Ingresa un celular colombiano valido (10 digitos, ej: 3001234567)'
         if (!aceptaPrivacidad) return 'Debes aceptar la politica de privacidad'
         if (!aceptaTerminosBoleteria) return 'Debes aceptar los terminos de boleteria'
         return null

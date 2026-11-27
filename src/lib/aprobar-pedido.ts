@@ -1,6 +1,6 @@
 import { revalidatePath } from 'next/cache'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { sendOrderApproved, sendOrderConfirmation, sendOrderDeclined } from '@/lib/email'
+import { sendOrderConfirmation, sendOrderDeclined } from '@/lib/email'
 import { canonicalMetodoPago } from '@/lib/metodo-pago'
 import type { WompiTransaction } from '@/lib/wompi'
 import { generarCodigoBoleta, firmarBoleta } from '@/lib/ticket-crypto'
@@ -305,7 +305,7 @@ export async function aprobarPedido(
   return 'aprobado'
 }
 
-// Emails que acompañan la aprobación (confirmación de compra + aprobado).
+// Email completo que acompaña la aprobación del pago.
 export async function enviarEmailsAprobacion(
   supabase: SupabaseClient,
   pedido: PedidoParaPago,
@@ -339,12 +339,6 @@ export async function enviarEmailsAprobacion(
     })),
     total: pedido.total,
     estimatedDelivery,
-  })
-
-  await sendOrderApproved({
-    orderNumber: pedido.numero_pedido,
-    customerName: pedido.nombre_entrega,
-    email: pedido.email,
   })
 }
 

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { formatearTelefonoCo } from "@/lib/telefono";
 
 export interface OrderDetailsItem {
   imagen: string | null;
@@ -137,7 +138,7 @@ export default function OrderDetails({
     direccion.correo ? `Correo: ${direccion.correo}` : null,
     [direccion.direccion, direccion.barrio].filter(Boolean).join(", ") || null,
     [direccion.ciudad, direccion.departamento].filter(Boolean).join(", ") || null,
-    direccion.telefono ? `Tel: ${direccion.telefono}` : null,
+    direccion.telefono ? `Tel: ${formatearTelefonoCo(direccion.telefono)}` : null,
     ...(direccion.notas ? [`Notas: ${direccion.notas}`] : []),
   ].filter((l): l is string => !!l);
 
@@ -360,7 +361,7 @@ export default function OrderDetails({
               </div>
               <Button
                 variant="outline"
-                className="group flex w-full items-center justify-center gap-2 sm:max-w-fit border-neutral-800 bg-transparent text-neutral-400 hover:text-white hover:border-primary transition-all"
+                className="group flex w-full items-center justify-center gap-2 sm:max-w-fit border-neutral-800 bg-transparent text-neutral-400 hover:text-white hover:border-primary transition-all print:hidden"
                 onClick={descargarFactura}
               >
                 Descargar factura
@@ -451,7 +452,7 @@ export default function OrderDetails({
                 {direccion.telefono && (
                   <div className="flex justify-between items-start gap-4">
                     <span className="text-neutral-500 shrink-0">Teléfono:</span>
-                    <span className="font-medium text-white text-right">{direccion.telefono}</span>
+                    <span className="font-medium text-white text-right">{formatearTelefonoCo(direccion.telefono)}</span>
                   </div>
                 )}
                 {direccion.notas && (

@@ -3,10 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Guitar, Mic, Music, Zap, Radio, FileText } from "lucide-react";
 import { getTiendaConfig, LOGO_DEFAULT } from "@/features/tienda/services/tienda-config";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const ogImage = await ogImageActual();
   return {
     title: "Acerca de",
     description:
@@ -22,14 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          type: "image/jpeg",
-        },
-      ],
     },
   };
 }

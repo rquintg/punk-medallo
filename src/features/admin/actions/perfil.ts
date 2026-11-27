@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getSupabaseAdmin } from '../services/supabase-admin'
 
 export async function actualizarPerfil(formData: FormData) {
   const supabase = await createClient()
@@ -27,13 +28,14 @@ export async function actualizarPerfil(formData: FormData) {
       throw new Error('Formato no permitido. Usa PNG, JPG, WEBP o AVIF')
     }
     const path = `avatars/${user.id}.${ext}`
-    const { error: uploadError } = await supabase.storage
+    const admin = getSupabaseAdmin()
+    const { error: uploadError } = await admin.storage
       .from('productos')
-      .upload(path, imagen, { upsert: true })
+      .upload(path, imagen, { upsert: true, contentType: imagen.type })
 
     if (uploadError) throw new Error(uploadError.message)
 
-    const { data: { publicUrl } } = supabase.storage
+    const { data: { publicUrl } } = admin.storage
       .from('productos')
       .getPublicUrl(path)
 

@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, ShieldCheck, Scale, Copyright, Mail, AlertTriangle } from "lucide-react";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const ogImage = await ogImageActual();
   return {
     title: "Términos y Aviso Legal",
     description:
-      "Términos y aviso legal de Punk Medallo: titular, condiciones de uso, propiedad intelectual, descargas promocionales de bandas underground, enlaces externos y limitación de responsabilidad.",
+      "Términos y aviso legal de Punk Medallo: titular, condiciones de uso, propiedad intelectual, descargas de bandas, enlaces y responsabilidad.",
     alternates: { canonical: "/terminos" },
     openGraph: {
       title: "Términos y Aviso Legal - Punk Medallo",
@@ -17,7 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: [{ url: ogImage, width: 1200, height: 630, type: "image/jpeg" }],
     },
   };
 }

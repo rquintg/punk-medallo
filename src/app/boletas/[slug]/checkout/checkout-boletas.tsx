@@ -11,6 +11,11 @@ import PaymentBadges from '@/components/tienda/payment-badges'
 import { Breadcrumbs } from '@/components/tienda/breadcrumbs'
 import { loadWompiScript } from '@/lib/wompi-client'
 import { createClient } from '@/lib/supabase/client'
+import {
+  formatearTelefonoCo,
+  normalizarTelefonoCo,
+  telefonoParaWompi,
+} from '@/lib/telefono'
 import { useBoletasCheckout } from '@/features/boletas/store/use-boletas-checkout'
 
 export default function CheckoutBoletas({ slug, eventoTitulo, eventoLugar }: { slug: string; eventoTitulo?: string; eventoLugar?: string }) {
@@ -100,7 +105,7 @@ export default function CheckoutBoletas({ slug, eventoTitulo, eventoLugar }: { s
       return
     }
 
-    const phoneDigits = telefono.replace(/\D/g, '')
+    const telefonoNormalizado = normalizarTelefonoCo(telefono)
     setLoading(true)
     try {
       const res = await fetch('/api/boletas/checkout', {
@@ -109,7 +114,7 @@ export default function CheckoutBoletas({ slug, eventoTitulo, eventoLugar }: { s
         body: JSON.stringify({
           items: items.map(({ tipoId, cantidad }) => ({ tipoId, cantidad })),
           nombre: clienteNombre.trim(),
-          telefono: phoneDigits,
+          telefono: telefonoNormalizado,
           ...(cupon ? { cuponCodigo: cupon.codigo } : {}),
         }),
       })
@@ -127,6 +132,7 @@ export default function CheckoutBoletas({ slug, eventoTitulo, eventoLugar }: { s
       }
 
       const redirectUrl = data.wompi.redirectUrl || `${window.location.origin}/tienda/compra`
+      const wompiPhone = telefonoParaWompi(telefonoNormalizado)
 
       const checkout = new window.WidgetCheckout({
         currency: data.wompi.currency,
@@ -138,8 +144,8 @@ export default function CheckoutBoletas({ slug, eventoTitulo, eventoLugar }: { s
         customerData: {
           fullName: clienteNombre.trim(),
           email: clienteEmail,
-          phoneNumber: phoneDigits,
-          phoneNumberPrefix: '+57',
+          phoneNumber: wompiPhone.phoneNumber,
+          phoneNumberPrefix: wompiPhone.phoneNumberPrefix,
         },
       })
 
@@ -245,7 +251,7 @@ export default function CheckoutBoletas({ slug, eventoTitulo, eventoLugar }: { s
                   <label htmlFor="boleta-tel" className="mb-1.5 flex items-center gap-1.5 text-sm text-neutral-300">
                     <Phone size={14} /> Teléfono *
                   </label>
-                  <input id="boleta-tel" type="tel" value={telefono} onChange={(e) => setField({ telefono: e.target.value })} placeholder="300 123 4567" className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm text-white placeholder-neutral-500 outline-none transition-colors focus:border-red-600 focus:ring-1 focus:ring-red-600/20" autoComplete="tel" />
+                  <input id="boleta-tel" type="tel" value={telefono} onChange={(e) => setField({ telefono: e.target.value })} onBlur={() => setField({ telefono: formatearTelefonoCo(telefono) })} placeholder="300 123 4567" className="w-full rounded-lg border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm text-white placeholder-neutral-500 outline-none transition-colors focus:border-red-600 focus:ring-1 focus:ring-red-600/20" autoComplete="tel" />
                 </div>
 
                 <div className="rounded-lg border border-amber-700/50 bg-amber-950/20 p-4">
@@ -299,7 +305,7 @@ export default function CheckoutBoletas({ slug, eventoTitulo, eventoLugar }: { s
                     <span className="text-neutral-500">correo:</span> <span className="font-medium text-neutral-200">{clienteEmail}</span>
                   </div>
                   <div>
-                    <span className="text-neutral-500">telefono:</span> <span className="font-medium text-neutral-200">{telefono}</span>
+                    <span className="text-neutral-500">telefono:</span> <span className="font-medium text-neutral-200">{formatearTelefonoCo(telefono)}</span>
                   </div>
                 </div>
               </div>

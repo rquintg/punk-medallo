@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { Package, PackageSearch, ArrowRight } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { getSessionContext } from '@/lib/auth/session'
+import { getSupabaseAdmin } from '@/features/admin/services/supabase-admin'
 import { Breadcrumbs } from '@/components/tienda/breadcrumbs'
 import Price from '@/components/tienda/price'
 
@@ -35,24 +36,26 @@ const ESTADO_LABEL: Record<string, string> = {
 }
 
 export default async function MisPedidosPage() {
-  const supabase = await createClient()
+  const session = await getSessionContext()
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
+  if (!session) {
     redirect('/login?redirect=/cuenta/pedidos')
   }
 
-  const { data: pedidos, error } = await supabase
+  const { user } = session
+  const email = (user.email ?? '').toLowerCase()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Supabase admin sin Database generic (patron tienda)
+  const admin = getSupabaseAdmin() as any
+
+  // Incluye pedidos hechos como invitado con el mismo correo de la cuenta.
+  const { data: pedidos, error } = await admin
     .from('pedidos')
     .select('numero_pedido, estado, created_at, total')
-    .eq('usuario_id', user.id)
+    .or(`usuario_id.eq.${user.id},email.eq.${email}`)
     .order('created_at', { ascending: false })
 
   if (error) {
-    console.error('Mis pedidos error:', error)
+    console.error('Mis pedidos error:', error.message)
   }
 
   const lista: PedidoResumen[] = (pedidos as PedidoResumen[] | null) ?? []

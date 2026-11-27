@@ -1,6 +1,11 @@
 import { BellRing } from 'lucide-react'
 import MarcarContactadoButton from '@/components/admin/marcar-contactado-button'
 import { getSupabaseAdmin } from '@/features/admin/services/supabase-admin'
+import {
+  esTelefonoCoValido,
+  formatearTelefonoCo,
+  telefonoParaWhatsApp,
+} from '@/lib/telefono'
 
 interface AvisoRow {
   id: string
@@ -81,6 +86,7 @@ export async function AvisosManager({ productoId }: AvisosManagerProps) {
       <ul className="space-y-2">
         {ordenados.map((a) => {
           const e = estado(a)
+          const telefonoValido = esTelefonoCoValido(a.telefono)
           return (
             <li
               key={a.id}
@@ -107,14 +113,14 @@ export async function AvisosManager({ productoId }: AvisosManagerProps) {
                     ` · email ${new Date(a.notificado_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}`}
                   {a.contactado_at &&
                     ` · Wsp ${new Date(a.contactado_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}`}
-                  {a.telefono && ` · 📱 ${a.telefono}`}
+                  {a.telefono && ` · 📱 ${formatearTelefonoCo(a.telefono)}`}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {!a.contactado_at && <MarcarContactadoButton avisoId={a.id} />}
-                {a.telefono && (
+                {a.telefono && telefonoValido && (
                   <a
-                    href={`https://wa.me/57${a.telefono.replace(/^\D?57/, '')}?text=${encodeURIComponent('Hola, te escribimos de Punk Medallo por el aviso de stock')}`}
+                    href={`https://wa.me/${telefonoParaWhatsApp(a.telefono)}?text=${encodeURIComponent('Hola, te escribimos de Punk Medallo por el aviso de stock')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="shrink-0 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 transition-colors hover:bg-emerald-500/20"

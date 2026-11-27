@@ -4,7 +4,6 @@ import EventosContent from "./EventosContent";
 import { fetchInstagramPhotos } from "@/lib/axiosInstagram";
 import { parseCaptionEventos, esProximoEvento } from "@/features/eventos/parse-caption";
 import { formatearFecha, formatearPrecio } from "@/features/eventos/format";
-import { ogImageActual } from "@/features/tienda/utils/seo";
 import type { Evento } from "@/features/eventos/types";
 
 export const revalidate = 600;
@@ -35,7 +34,7 @@ function captionExcerpt(evento: Evento, max: number): string {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [eventos, logoOg] = await Promise.all([obtenerEventos(), ogImageActual()]);
+  const eventos = await obtenerEventos();
   const siguiente = proximos(eventos)[0] ?? null;
 
   const ogTitle = siguiente
@@ -66,9 +65,6 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "es_CO",
       siteName: "Punk Medallo",
-      images: siguiente?.flyer
-        ? [{ url: siguiente.flyer, width: 1080, height: 1350, type: "image/jpeg" }]
-        : [{ url: logoOg, width: 1200, height: 630, type: "image/jpeg" }],
     },
   };
 }
@@ -77,29 +73,48 @@ export default async function Eventos() {
   const eventos = await obtenerEventos();
   const proximosList = proximos(eventos);
 
-  const eventoSchema = proximosList.map((e) => ({
-    "@context": "https://schema.org",
-    "@type": "Event",
-    "@id": `${SITE_URL}/eventos#${e.id}`,
-    name: [e.titulo, e.lugar ? ` - ${e.lugar}` : ""].join(""),
-    description: captionExcerpt(e, 160),
-    startDate: `${e.fecha}T${e.horaInicio ?? "20:00"}:00`,
-    ...(e.horaFin ? { endDate: `${e.fecha}T${e.horaFin}:00` } : {}),
-    eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    url: `${SITE_URL}/eventos`,
-    ...(e.lugar
-      ? {
-          location: {
-            "@type": "Place",
-            name: e.lugar,
-            address: { "@type": "PostalAddress", addressLocality: "Medellín", addressCountry: "CO" },
-          },
-        }
-      : {}),
-    image: e.flyer,
-    organizer: { "@type": "Organization", name: "Punk Medallo", url: SITE_URL },
-  }));
+  const eventoSchema = proximosList.flatMap((e) => {
+    if (!e.fecha) return [];
+
+    const image = e.flyer
+      ? new URL(e.flyer, SITE_URL).toString()
+      : `${SITE_URL}/logo_punk_medallo.jpg`;
+
+    return [{
+      "@context": "https://schema.org",
+      "@type": "Event",
+      "@id": `${SITE_URL}/eventos#${e.id}`,
+      name: [e.titulo, e.lugar ? ` - ${e.lugar}` : ""].join(""),
+      description: captionExcerpt(e, 160),
+      startDate: `${e.fecha}T${e.horaInicio ?? "20:00"}:00-05:00`,
+      ...(e.horaFin ? { endDate: `${e.fecha}T${e.horaFin}:00-05:00` } : {}),
+      eventStatus: "https://schema.org/EventScheduled",
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      url: `${SITE_URL}/eventos`,
+      ...(e.lugar
+        ? {
+            location: {
+              "@type": "Place",
+              name: e.lugar,
+              address: { "@type": "PostalAddress", addressLocality: "Medellín", addressCountry: "CO" },
+            },
+          }
+        : {}),
+      image,
+      ...(e.precio !== null
+        ? {
+            offers: {
+              "@type": "Offer",
+              price: e.precio,
+              priceCurrency: "COP",
+              availability: "https://schema.org/InStock",
+              url: `${SITE_URL}/eventos`,
+            },
+          }
+        : {}),
+      organizer: { "@type": "Organization", name: "Punk Medallo", url: SITE_URL },
+    }];
+  });
 
   return (
     <>

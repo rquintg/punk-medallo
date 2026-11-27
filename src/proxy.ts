@@ -47,6 +47,23 @@ export async function proxy(request: NextRequest) {
     if (!ADMIN_ROLES.includes(rol as typeof ADMIN_ROLES[number])) {
       return NextResponse.redirect(new URL('/?acceso-denegado', request.url))
     }
+
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+
+    if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+      const url = new URL('/cuenta/seguridad', request.url)
+      url.searchParams.set('next', `${pathname}${request.nextUrl.search}`)
+      return NextResponse.redirect(url)
+    }
+  }
+
+  if (pathname.startsWith('/cuenta')) {
+    if (!user) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.searchParams.set('redirect', `${pathname}${request.nextUrl.search}`)
+      return NextResponse.redirect(url)
+    }
   }
 
   if (pathname === '/login' && user) {

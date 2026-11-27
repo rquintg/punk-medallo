@@ -79,7 +79,11 @@ export default function OrderConfirmation({
           }}
         />
       </Head>
-      <Preview>Gracias por tu compra — {orderNumber}</Preview>
+      <Preview>
+        {esContraEntrega
+          ? `Pedido confirmado — ${orderNumber}`
+          : `Gracias por tu compra — ${orderNumber}`}
+      </Preview>
       <Body style={body}>
         <Container style={container}>
           {/* Logo */}
@@ -95,9 +99,13 @@ export default function OrderConfirmation({
 
           {/* Card */}
           <Section style={card}>
-            <Heading style={title}>¡Gracias por tu compra!</Heading>
+            <Heading style={title}>
+              {esContraEntrega ? 'Pedido confirmado' : '¡Gracias por tu compra!'}
+            </Heading>
             <Text style={subtitle}>
-              {customerName}, recibimos tu pedido y ya estamos preparándolo.
+              {esContraEntrega
+                ? `${customerName}, tu pedido quedo confirmado. Pagas en efectivo al recibir.`
+                : `${customerName}, recibimos tu pedido y ya estamos preparándolo.`}
             </Text>
 
             <Hr style={divider} />

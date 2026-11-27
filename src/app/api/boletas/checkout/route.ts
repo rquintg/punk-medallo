@@ -16,6 +16,7 @@ import {
 import { calcularDescuento, normalizarCodigo } from '@/features/cupones/calculo'
 import { getSupabaseAdmin } from '@/features/admin/services/supabase-admin'
 import { getTiendaConfig } from '@/features/tienda/services/tienda-config'
+import { esTelefonoCoValido, normalizarTelefonoCo } from '@/lib/telefono'
 
 export const runtime = 'nodejs'
 
@@ -99,6 +100,12 @@ export async function POST(request: NextRequest) {
   } catch {
     return respond({ error: 'Body inválido' }, { status: 400 })
   }
+
+  const telefonoBody = typeof body.telefono === 'string' ? body.telefono.trim() : ''
+  if (telefonoBody && !esTelefonoCoValido(telefonoBody)) {
+    return respond({ error: 'Ingresa un celular colombiano valido' }, { status: 400 })
+  }
+  const telefonoNormalizado = telefonoBody ? normalizarTelefonoCo(telefonoBody) : ''
 
   const rawItems = Array.isArray(body.items) ? body.items : []
   if (rawItems.length === 0 || rawItems.length > MAX_ITEMS) {
@@ -289,13 +296,11 @@ export async function POST(request: NextRequest) {
 
     // 7. Insert pedido (envio/recargo 0; dirección placeholder — la boleta no se envía)
     const rawNombre = typeof body.nombre === 'string' ? body.nombre.trim().slice(0, 60) : ''
-    const rawTelefono = typeof body.telefono === 'string' ? body.telefono.replace(/\D/g, '').slice(0, 15) : ''
     const nombreUsuario =
       rawNombre.length >= 2
         ? rawNombre
         : ((user.user_metadata?.name as string | undefined)?.trim() ||
           (user.email.split('@')[0] ?? 'Comprador'))
-    const telefonoLimpio = rawTelefono.length >= 10 ? rawTelefono : ''
 
     const { data: pedidoInsertado, error: pedidoError } = await (admin.from('pedidos') as any)
       .insert({
@@ -303,7 +308,7 @@ export async function POST(request: NextRequest) {
         numero_pedido: orderNumber,
         nombre_entrega: nombreUsuario,
         email: user.email,
-        telefono: telefonoLimpio || '—',
+        telefono: telefonoNormalizado,
         direccion: '—',
         ciudad: '—',
         departamento: '—',

@@ -41,6 +41,7 @@ export interface Producto {
   stock: number;
   variantes?: Variante[];
   fechaCreacion: string;
+  updatedAt?: string;
   destacado: boolean;
 }
 
